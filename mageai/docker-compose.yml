@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mage:
+    image: mageai/mageai:latest
+    container_name: mage
+    command: mage start default_repo
+    environment:
+      USER_CODE_PATH: /home/src/default_repo
+      MAGE_DATABASE_CONNECTION_URL: postgresql+psycopg2://mage:mage@postgres-mage:5432/mage
+      REQUIRE_USER_AUTHENTICATION: 1
+      AUTHENTICATION_MODE: basic
+    ports:
+      - "6789:6789"
+    volumes:
+      - ./mage_data:/home/src
+    restart: always
+    depends_on:
+      postgres-mage:
+        condition: service_healthy
+    networks:
+      - mage-network
+
+  postgres-mage:
+    image: postgres:17
+    container_name: postgres-mage
+    environment:
+      POSTGRES_USER: mage
+      POSTGRES_PASSWORD: mage
+      POSTGRES_DB: mage
+    volumes:
+      - postgres-mage-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mage"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
+    networks:
+      - mage-network
+
+volumes:
+  postgres-mage-data:
+
+networks:
+  mage-network:
+    driver: bridge
